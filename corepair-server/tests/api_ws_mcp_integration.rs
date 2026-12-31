@@ -311,18 +311,18 @@ async fn ws_route_rejects_post_method() {
 #[tokio::test]
 async fn ws_handshake_hello_ping_and_close() {
     let server = TestServer::start().await;
-    let mut stream = ws_handshake(server.port).await;
+    let mut conn = ws_handshake(server.port).await;
 
     // Server sends hello immediately after connect.
-    let hello = ws_read_text_frame_json(&mut stream).await;
+    let hello = ws_read_text_frame_json(&mut conn).await;
     assert_eq!(hello["type"], "hello");
     assert_eq!(hello["service"], "corepair-server");
     assert!(hello["version"].is_string(), "hello.version must be string");
     assert!(hello["time"].is_string(), "hello.time must be string");
 
     // ping -> pong
-    ws_write_text_frame_masked(&mut stream, r#"{"type":"ping"}"#).await;
-    let pong = ws_read_text_frame_json(&mut stream).await;
+    ws_write_text_frame_masked(&mut conn, r#"{"type":"ping"}"#).await;
+    let pong = ws_read_text_frame_json(&mut conn).await;
     assert_eq!(pong["type"], "pong");
     assert_eq!(pong["ok"], true);
     assert_eq!(pong["service"], "corepair-server");
@@ -330,11 +330,11 @@ async fn ws_handshake_hello_ping_and_close() {
 
     // hello message with optional client info -> hello_ack
     ws_write_text_frame_masked(
-        &mut stream,
+        &mut conn,
         r#"{"type":"hello","client":"integration-test","version":"1.2.3"}"#,
     )
     .await;
-    let ack = ws_read_text_frame_json(&mut stream).await;
+    let ack = ws_read_text_frame_json(&mut conn).await;
     assert_eq!(ack["type"], "hello_ack");
     assert_eq!(ack["ok"], true);
     assert_eq!(ack["service"], "corepair-server");
@@ -342,8 +342,8 @@ async fn ws_handshake_hello_ping_and_close() {
     assert_eq!(ack["client_version"], "1.2.3");
 
     // close -> bye (server also closes)
-    ws_write_text_frame_masked(&mut stream, r#"{"type":"close"}"#).await;
-    let bye = ws_read_text_frame_json(&mut stream).await;
+    ws_write_text_frame_masked(&mut conn, r#"{"type":"close"}"#).await;
+    let bye = ws_read_text_frame_json(&mut conn).await;
     assert_eq!(bye["type"], "bye");
     assert_eq!(bye["ok"], true);
 }
@@ -351,12 +351,12 @@ async fn ws_handshake_hello_ping_and_close() {
 #[tokio::test]
 async fn ws_unknown_message_type_returns_error() {
     let server = TestServer::start().await;
-    let mut stream = ws_handshake(server.port).await;
+    let mut conn = ws_handshake(server.port).await;
 
-    let _hello = ws_read_text_frame_json(&mut stream).await;
+    let _hello = ws_read_text_frame_json(&mut conn).await;
 
-    ws_write_text_frame_masked(&mut stream, r#"{"type":"wat"}"#).await;
-    let err = ws_read_text_frame_json(&mut stream).await;
+    ws_write_text_frame_masked(&mut conn, r#"{"type":"wat"}"#).await;
+    let err = ws_read_text_frame_json(&mut conn).await;
     assert_eq!(err["type"], "error");
     assert_eq!(err["error"], "unknown_message_type");
     assert_eq!(err["received_type"], "wat");

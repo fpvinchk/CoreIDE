@@ -519,12 +519,12 @@
             <span class="card-badge info" id="healthBadge">Ожидание</span>
           </div>
           <div class="row">
-            <button class="btn" id="btnHealth" type="button">Проверить здоровье</button>
-            <button class="btn secondary" id="btnVersion" type="button">Узнать версию</button>
+            <button class="btn" id="btnHealth" type="button">Проверить состояние</button>
+            <button class="btn secondary" id="btnVersion" type="button">Проверить версию</button>
           </div>
           <div class="status-box" aria-live="polite">
             <div class="status-title">Результат</div>
-            <div class="status-value" id="healthResult">Нажмите «Проверить здоровье», чтобы получить ответ от /health.</div>
+            <div class="status-value" id="healthResult">Нажмите «Проверить состояние», чтобы получить ответ от /health.</div>
             <div class="retry-row" id="healthRetryRow">
               <button class="btn secondary small" id="btnHealthRetry" type="button">Повторить проверку</button>
             </div>
@@ -552,7 +552,7 @@
           <div class="card-header">
             <div class="card-title-wrap">
               <h2>Как подключиться</h2>
-              <p class="lead">Понятный порядок действий для телефона и локальной сети.</p>
+              <p class="lead">Порядок действий для телефона и локальной сети.</p>
             </div>
           </div>
           <div class="status-box" style="margin-top:0">
@@ -678,7 +678,7 @@
           <div class="field">
             <label for="confirmCodeInput">Код подтверждения</label>
             <input id="confirmCodeInput" type="text" maxlength="32" placeholder="Введите код (например, 123456)" class="mono" autocomplete="one-time-code" />
-            <div class="field-hint">Использует endpoint <span class="mono">/api/v1/pair/confirm</span>.</div>
+            <div class="field-hint">Используется адрес <span class="mono">/api/v1/pair/confirm</span>.</div>
           </div>
           <div class="row">
             <button class="btn secondary" id="btnConfirmCode" type="button">Подтвердить код</button>
@@ -698,7 +698,7 @@
         <div class="card-header">
           <div class="card-title-wrap">
             <h2>Подключённые агенты</h2>
-            <p class="lead">Список устройств, привязанных к серверу CorePair. Для загрузки нужен доступ к серверу.</p>
+            <p class="lead">Список устройств, привязанных к серверу CorePair. Для загрузки нужно войти в аккаунт.</p>
           </div>
           <span class="card-badge" id="agentsBadge">0 устройств</span>
         </div>
@@ -758,7 +758,7 @@
     </section>
 
     <footer class="footer">
-      CorePair mobile web panel<br />
+      Мобильная веб-панель CorePair<br />
       <span class="mono">/health</span> · <span class="mono">/version</span> · <span class="mono">/api/v1/*</span> · <span class="mono">/mcp</span>
     </footer>
   </div>
@@ -1131,7 +1131,7 @@
           lines.push('Состояние: нет данных (проверьте подключение)');
         }
         if (state.lastVersion) {
-          lines.push('Версия: ' + (state.lastVersion.name || 'corepair-server') + ' ' + (state.lastVersion.version || 'unknown'));
+          lines.push('Версия: ' + (state.lastVersion.name || 'corepair-server') + ' ' + (state.lastVersion.version || 'неизвестно'));
         }
         if (state.session && state.session.token) {
           const u = state.session.user || {};
@@ -1213,10 +1213,10 @@
         try {
           const data = await apiFetch('/version');
           state.lastVersion = data;
-          els.metaVersion.textContent = (data.version || 'unknown');
+          els.metaVersion.textContent = (data.version || 'неизвестно');
           els.healthResult.textContent =
             'Сервер: ' + (data.name || 'corepair-server') +
-            '\nВерсия: ' + (data.version || 'unknown');
+            '\nВерсия: ' + (data.version || 'неизвестно');
           renderSummary();
           toast('Версия получена', 'ok');
           return data;
@@ -1423,7 +1423,7 @@
           const hintParts = [];
           hintParts.push('Устройство: ' + deviceName + ' (' + platform + ')');
           if (data.verification_uri) hintParts.push('Адрес подтверждения: ' + data.verification_uri);
-          if (data.device_code) hintParts.push('Device code сохранён для авто-проверки статуса.');
+          if (data.device_code) hintParts.push('Код устройства сохранён для авто-проверки статуса.');
           els.pairHint.textContent = hintParts.join('\n');
           els.pairBox.classList.add('show');
           els.pairResult.textContent = 'Код готов. Введите его на устройстве, которое нужно подключить, или подтвердите вручную ниже. Статус проверяется автоматически.';
@@ -1453,7 +1453,7 @@
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ device_code: deviceCode })
           });
-          const status = (data && data.status) ? String(data.status) : 'unknown';
+          const status = (data && data.status) ? String(data.status) : 'неизвестно';
           if (status === 'pending') {
             els.pairBadge.textContent = 'Ожидает подтверждения';
             els.pairBadge.className = 'card-badge info';
@@ -1497,7 +1497,7 @@
           } else if (msg.indexOf('not_found') >= 0 || msg.indexOf('not found') >= 0) {
             els.pairBadge.textContent = 'Код не найден';
             els.pairBadge.className = 'card-badge warn';
-            els.pairResult.textContent = 'Код не найден на сервере. Возможно, сервер был перезапущен (in-memory состояние очищено). Создайте новый код.';
+            els.pairResult.textContent = 'Код не найден на сервере. Возможно, сервер был перезапущен и временные данные очищены. Создайте новый код.';
           } else {
             els.pairBadge.textContent = 'Ошибка проверки';
             els.pairBadge.className = 'card-badge bad';
@@ -1615,8 +1615,8 @@
         }
         els.agentsList.innerHTML = state.agents.map((a) => {
           const name = escapeHtml(a.name || 'Без имени');
-          const platform = escapeHtml(a.platform || 'unknown');
-          const statusRaw = (a.status || 'unknown').toString();
+          const platform = escapeHtml(a.platform || 'неизвестно');
+          const statusRaw = (a.status || 'неизвестно').toString();
           const status = escapeHtml(statusRaw);
           const id = escapeHtml(a.id || '-');
           const idRaw = String(a.id || '');
@@ -1869,7 +1869,7 @@
               '</div>';
             const rb = document.getElementById('btnMcpRetry');
             if (rb) rb.addEventListener('click', () => { loadMcpTools(); });
-            toast('Ошибка MCP: ' + (res.error.message || 'unknown'), 'bad');
+            toast('Ошибка MCP: ' + (res.error.message || 'неизвестная ошибка'), 'bad');
             return;
           }
           const tools = (((res || {}).result || {}).tools) || [];
@@ -1985,7 +1985,7 @@
           if (res && res.error) {
             els.mcpBadge.textContent = 'Ошибка';
             els.mcpBadge.className = 'card-badge bad';
-            toast('MCP ping ошибка', 'bad');
+            toast('Ошибка MCP ping', 'bad');
           } else {
             els.mcpBadge.textContent = 'Ping OK';
             els.mcpBadge.className = 'card-badge ok';
@@ -1995,7 +1995,7 @@
           els.mcpBadge.textContent = 'Недоступен';
           els.mcpBadge.className = 'card-badge bad';
           showMcpOutput('ping error', { message: e.message });
-          toast('MCP ping ошибка', 'bad');
+          toast('Ошибка MCP ping', 'bad');
         }
       }
 

@@ -789,3 +789,9 @@ ikitawcnu-bit/CoreIDE); критичный mismatch лицензии (LICENSE/RE
 - Волна 2 (subagents r4-11..r4-20): main tokens pass2, theme a11y, server routes, server core+infra, android data, android chrome, editor docs, corepair docs, site pass2, QA audit. Отчёты: `docs/agent-reports/r4-11-main-tokens.md` ... `r4-20-qa-audit.md`.
 - Статус: изменения вносились по владельцам файлов (без git commit со стороны субагентов); сводные артефакты — в `docs/agent-reports/r4-*.md`.
 - Примечание: этот файл (TEAM_NOTES.md) очищен от символов замены U+FFFD (легаси-повреждения) в раунде 4; нечитаемые фрагменты помечены как «[запись повреждена, восстановлена из легаси]».
+
+## 2026-12-25 - Round 4 completion (waves 1-9, 90 subagents)
+- Waves 1-9 (r4-01..r4-90): 90 subagents total; scope covered desktop + site + CorePair server + Android + docs/CI.
+- Done: Liquid Glass pass (desktop UI/theme + landing site + mobile web), build/run flow polish, project search improvements, CorePair hardening + tests, Android companion polish, CI workflow updates, docs/spec/guide/changelog updates.
+- Artifacts: per-agent reports in `docs/agent-reports/r4-*.md`; no git commits performed by subagents.
+- Note: some older TEAM_NOTES entries contain historical mojibake; this entry is UTF-8 clean.

@@ -70,6 +70,21 @@ cargo build --release
 - **Поиск по проекту:** `Ctrl+Shift+F` (команда `Поиск по проекту` / project search).
 - **Сборка и запуск проекта:** команды `Сборка проекта` (`cargo build`) и `Запуск проекта` (`cargo run`) доступны из интерфейса (command palette / панель запуска). Выполнение идёт в контексте открытой папки проекта.
 
+## Горячие клавиши
+
+| Действие | Клавиши |
+|---|---|
+| Палитра команд | `Ctrl+P` |
+| Поиск по файлу | `Ctrl+F` |
+| Поиск по проекту | `Ctrl+Shift+F` |
+| Открыть файл | `Ctrl+O` |
+| Сохранить / Сохранить как | `Ctrl+S` / `Ctrl+Shift+S` |
+| Новая / закрыть вкладка | `Ctrl+N` / `Ctrl+W` |
+| Переключение вкладок | `Ctrl+Tab` / `Ctrl+Shift+Tab` |
+| Настройки | `Ctrl+,` |
+
+Полный список: [docs/USER_GUIDE.md](docs/USER_GUIDE.md).
+
 ## Структура репозитория
 
 ```text
@@ -150,6 +165,7 @@ Android-приложение в `android/` — лёгкий companion для Cor
 
 ## Документация
 
+- [docs/USER_GUIDE.md](docs/USER_GUIDE.md) — руководство пользователя
 - [docs/PRODUCT_SPEC.md](docs/PRODUCT_SPEC.md) — продуктовая спецификация и roadmap
 - [docs/CHANGELOG.md](docs/CHANGELOG.md) — журнал изменений
 - [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) — архитектура

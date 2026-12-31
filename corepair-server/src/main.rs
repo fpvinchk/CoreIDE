@@ -55,16 +55,14 @@ async fn main() {
         }
     };
 
-    // Log only non-sensitive runtime configuration.
-    info!("corepair-server listening on http://{addr}");
-    info!("mobile:  http://{addr}/mobile");
-    info!("health:  http://{addr}/health");
-    info!("info:    http://{addr}/info");
-    info!("mcp:     http://{addr}/mcp");
-    info!("ws:      ws://{addr}/ws");
+    // Log only non-sensitive runtime configuration (no secrets/tokens/keys).
     info!(
-        "auth mode: {} (supabase_configured={})",
-        auth_mode, supabase_configured
+        "corepair-server started: port={} auth_mode={} mobile=/mobile listen=http://{}",
+        config.port, auth_mode, addr
+    );
+    info!(
+        "endpoints: health=/health info=/info mcp=/mcp ws=/ws (supabase_configured={})",
+        supabase_configured
     );
 
     if let Err(err) = axum::serve(listener, app)
@@ -75,7 +73,7 @@ async fn main() {
         std::process::exit(1);
     }
 
-    info!("server stopped");
+    info!("server stopped cleanly");
 }
 
 fn init_tracing() {
@@ -206,15 +204,13 @@ async fn shutdown_signal() {
 
     tokio::select! {
         _ = ctrl_c => {
-            info!("shutdown signal received (ctrl_c)");
+            info!("shutdown signal received (Ctrl+C), starting graceful shutdown");
         },
         _ = terminate => {
-            info!("shutdown signal received (terminate)");
+            info!("shutdown signal received (SIGTERM), starting graceful shutdown");
         },
     }
 
-    // Axum/hyper will stop accepting new connections and graceful-shutdown will
-    // let in-flight requests finish. WebSocket connections are closed by the
-    // ws handler on socket/task end when the server stops.
-    info!("starting graceful shutdown");
+    // Axum/hyper stops accepting new connections; in-flight requests are drained.
+    // WebSocket tasks end when their sockets/handlers complete during server shutdown.
 }

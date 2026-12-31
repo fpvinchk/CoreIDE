@@ -1,6 +1,6 @@
-﻿<resources>
-    <!-- Бренд приложения: CorePair (компаньон CoreIDE). -->
+<resources>
+    <!-- Короткое название: CorePair (компаньон CoreIDE). -->
     <string name="app_name">CorePair</string>
-    <string name="app_name_long">CorePair — компаньон CoreIDE</string>
-    <string name="app_description">Компаньон CoreIDE для подключения к серверу, привязки устройства и просмотра агентов.</string>
+    <string name="app_name_long">CorePair - компаньон CoreIDE</string>
+    <string name="app_description">Компаньон CoreIDE для подключения к серверу, привязки устройства и просмотра проектов.</string>
 </resources>

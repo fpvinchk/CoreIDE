@@ -531,7 +531,7 @@ impl CoreIdeApp {
             bottom_tab: BottomTab::Output,
             sidebar_tab: SidebarTab::Explorer,
             command_input: String::new(),
-            command_hint: String::from("Подсказка: Ctrl+P палитра, Ctrl+F поиск, build/run — сборка и запуск, help — команды"),
+            command_hint: String::from("Подсказка: Ctrl+P палитра, Ctrl+F поиск, Ctrl+, настройки, build/run — сборка и запуск, help — команды. Горячие клавиши: кнопка «Горячие клавиши» сверху."),
             settings_dirty: false,
             last_settings_save_ms: now_ms(),
             explorer_entries: Vec::new(),
@@ -708,7 +708,11 @@ impl CoreIdeApp {
                 }
                 self.log(format!("Открыт файл: {}", path.display()));
             }
-            Err(e) => self.log(format!("Ошибка открытия: {e}")),
+            Err(e) => {
+                let msg = format!("Ошибка открытия файла {}: {e}", path.display());
+                self.status = msg.clone();
+                self.log(msg);
+            }
         }
     }
 
@@ -1195,7 +1199,7 @@ impl CoreIdeApp {
                     } else if code == Some(0) {
                         self.run_task.status = RunStatus::Success;
                         self.push_run_output("[завершено: код 0]".to_string());
-                        self.status = "Сборка/запуск завершены успешно".to_string();
+                        self.status = "Готово".to_string();
                         self.log("Задача завершена успешно (код 0)");
                     } else {
                         self.run_task.status = RunStatus::Failed;
@@ -1203,7 +1207,13 @@ impl CoreIdeApp {
                             .map(|c| c.to_string())
                             .unwrap_or_else(|| "?".to_string());
                         self.push_run_output(format!("[завершено с ошибкой: код {code_text}]"));
-                        self.status = format!("Задача завершилась с ошибкой (код {code_text})");
+                        let is_build = self.run_task.command.starts_with("cargo build")
+                            || self.run_task.command.contains("build");
+                        self.status = if is_build {
+                            format!("Ошибка сборки (код {code_text})")
+                        } else {
+                            format!("Ошибка выполнения (код {code_text})")
+                        };
                         self.log(format!("Задача завершилась с ошибкой (код {code_text})"));
                     }
                     finished = true;
@@ -1256,7 +1266,13 @@ impl CoreIdeApp {
         self.push_run_output(format!("> {}", self.run_task.command));
         self.push_run_output(format!("[папка] {}", cwd.display()));
         self.log(format!("Запуск: {label}"));
-        self.status = format!("Выполняется: {label}");
+        self.status = if label.to_lowercase().contains("сборка") {
+            "Сборка…".to_string()
+        } else if label.to_lowercase().contains("запуск") {
+            "Запуск…".to_string()
+        } else {
+            format!("Выполняется: {label}")
+        };
 
         thread::spawn(move || {
             let mut cmd = Command::new(&program);
@@ -1389,7 +1405,9 @@ impl CoreIdeApp {
             self.run_task.cwd.join(&path)
         };
         if !target.exists() {
-            self.log(format!("Файл не найден: {}", target.display()));
+            let msg = format!("Файл не найден: {}", target.display());
+            self.status = msg.clone();
+            self.log(msg);
             return;
         }
         let already_open = self
@@ -1405,7 +1423,9 @@ impl CoreIdeApp {
                     self.active_tab = self.tabs.len() - 1;
                 }
                 Err(e) => {
-                    self.log(format!("Не удалось открыть файл {}: {e}", target.display()));
+                    let msg = format!("Ошибка открытия файла {}: {e}", target.display());
+                    self.status = msg.clone();
+                    self.log(msg);
                     return;
                 }
             }
@@ -1864,10 +1884,8 @@ impl eframe::App for CoreIdeApp {
                     if material_button(ui, "Открыть", &t, false).clicked() {
                         self.open_file_dialog();
                     }
-                    if material_button(ui, "????????", &t, false).clicked() {
-                        self.command_palette_open = true;
-                        self.command_palette_selected = 0;
-                        self.command_palette_query.clear();
+                    if material_button(ui, "Горячие клавиши", &t, false).clicked() {
+                        self.show_shortcuts = true;
                     }
                     if material_button(ui, "Сохранить", &t, false).clicked() {
                         self.save_active();
@@ -1977,19 +1995,19 @@ impl eframe::App for CoreIdeApp {
                         );
                         ui.separator();
                         ui.label(
-                            RichText::new(format!("????????: {}", self.settings.tab_size))
+                            RichText::new(format!("Таб: {}", self.settings.tab_size))
                                 .small()
                                 .color(t.on_surface_variant),
                         );
                         ui.separator();
                         ui.label(
-                            RichText::new(format!("?????: {}", line_count))
+                            RichText::new(format!("Строк: {}", line_count))
                                 .small()
                                 .color(t.on_surface_variant),
                         );
                         ui.separator();
                         ui.label(
-                            RichText::new(format!("??? {}, ???? {}", cursor_line, cursor_col))
+                            RichText::new(format!("Стр {}, Стб {}", cursor_line, cursor_col))
                                 .small()
                                 .color(t.primary),
                         );
@@ -1998,17 +2016,17 @@ impl eframe::App for CoreIdeApp {
                         ui.separator();
                         if dirty_count > 0 {
                             ui.label(
-                                RichText::new(format!("? ???????????: {dirty_count}"))
+                                RichText::new(format!("Несохранено: {dirty_count}"))
                                     .small()
                                     .color(t.warn),
                             );
                         } else {
-                            ui.label(RichText::new("? ??? ?????????").small().color(t.ok));
+                            ui.label(RichText::new("Все сохранено").small().color(t.ok));
                         }
                         ui.separator();
                         if let Some(branch) = &self.git_branch {
                             ui.label(
-                                RichText::new(format!("? {branch}"))
+                                RichText::new(format!("Ветка: {branch}"))
                                     .small()
                                     .color(t.secondary),
                             );
@@ -2085,40 +2103,47 @@ impl eframe::App for CoreIdeApp {
                         BottomTab::Output => {
                             ui.horizontal_wrapped(|ui| {
                                 let running = matches!(self.run_task.status, RunStatus::Running);
-                                if material_button(ui, "??????", &t, !running).clicked() { self.run_build(); }
-                                if material_button(ui, "??????", &t, !running).clicked() { self.run_project(); }
-                                if material_button(ui, "????", &t, running).clicked() { self.stop_run_task(); }
-                                if material_button(ui, "????????", &t, false).clicked() { self.clear_run_output(); }
-                                if material_button(ui, "?????????? ?????", &t, false).clicked() {
-                                    let text_out = self.run_task.output.iter().map(|l| l.text.as_str()).collect::<Vec<_>>().join("
-");
+                                if material_button(ui, "Собрать", &t, !running).clicked() { self.run_build(); }
+                                if material_button(ui, "Запуск", &t, !running).clicked() { self.run_project(); }
+                                if material_button(ui, "Стоп", &t, running).clicked() { self.stop_run_task(); }
+                                if material_button(ui, "Очистить", &t, false).clicked() { self.clear_run_output(); }
+                                if material_button(ui, "Копировать вывод", &t, false).clicked() {
+                                    let text_out = self.run_task.output.iter().map(|l| l.text.as_str()).collect::<Vec<_>>().join("\n");
                                     if text_out.is_empty() {
-                                        let log = self.action_log.to_vec().join("
-");
+                                        let log = self.action_log.to_vec().join("\n");
                                         ui.ctx().copy_text(log);
-                                        self.status = "?????????? ?????? ????????".to_string();
+                                        self.status = "Скопирован журнал действий".to_string();
                                     } else {
                                         ui.ctx().copy_text(text_out);
-                                        self.status = "????? ?????????? ? ????? ??????".to_string();
+                                        self.status = "Вывод скопирован в буфер обмена".to_string();
                                     }
                                 }
                                 ui.separator();
                                 let (status_text, status_color) = match self.run_task.status {
-                                    RunStatus::Idle => ("????????".to_string(), t.on_surface_variant),
-                                    RunStatus::Running => ("???????????...".to_string(), t.running),
-                                    RunStatus::Success => (
-                                        format!("??????? (??? {})", self.run_task.exit_code.unwrap_or(0)),
-                                        t.ok,
-                                    ),
+                                    RunStatus::Idle => ("Готово".to_string(), t.on_surface_variant),
+                                    RunStatus::Running => {
+                                        if self.run_task.command.starts_with("cargo build") {
+                                            ("Сборка…".to_string(), t.running)
+                                        } else if self.run_task.command.starts_with("cargo run") {
+                                            ("Запуск…".to_string(), t.running)
+                                        } else {
+                                            ("Выполняется…".to_string(), t.running)
+                                        }
+                                    }
+                                    RunStatus::Success => ("Готово".to_string(), t.ok),
                                     RunStatus::Failed => {
                                         let code = self
                                             .run_task
                                             .exit_code
                                             .map(|c| c.to_string())
                                             .unwrap_or_else(|| "?".to_string());
-                                        (format!("?????? (??? {})", code), t.error)
+                                        if self.run_task.command.starts_with("cargo build") {
+                                            (format!("Ошибка сборки (код {code})"), t.error)
+                                        } else {
+                                            (format!("Ошибка выполнения (код {code})"), t.error)
+                                        }
                                     }
-                                    RunStatus::Stopped => ("???????????".to_string(), t.warn),
+                                    RunStatus::Stopped => ("Остановлено".to_string(), t.warn),
                                 };
                                 ui.label(RichText::new(status_text).small().color(status_color));
                                 if let Some(started) = self.run_task.started_at {
@@ -2251,7 +2276,7 @@ impl eframe::App for CoreIdeApp {
                 let mut find_query_changed = false;
 
                 if self.tabs.get(active).is_none() {
-                    // ?????????????? ????? (?????? ????????)
+                    // Приветственный экран (пустое состояние)
                     let welcome_frame = egui::Frame::new()
                         .fill(tclone.glass_card)
                         .stroke(Stroke::new(1.0_f32, tclone.interactive_stroke(theme::InteractiveState::Rest)))
@@ -2263,21 +2288,21 @@ impl eframe::App for CoreIdeApp {
                             ui.add_space(18.0);
                             ui.label(RichText::new("CoreIDE").size(34.0).strong().color(tclone.primary));
                             ui.add_space(6.0);
-                            ui.label(RichText::new("?????? ???????? ???? ?? Rust + egui").size(16.0).color(tclone.on_surface_variant));
+                            ui.label(RichText::new("Лёгкий локальный IDE на Rust + egui").size(16.0).color(tclone.on_surface_variant));
                             ui.add_space(18.0);
-                            ui.label(RichText::new("??????? ??????").size(18.0).strong().color(tclone.on_surface));
+                            ui.label(RichText::new("Быстрый старт").size(18.0).strong().color(tclone.on_surface));
                             ui.add_space(10.0);
                         });
                         ui.add_space(4.0);
                         let hints = [
-                            ("Ctrl+O", "??????? ????"),
-                            ("Ctrl+N", "????? ????"),
-                            ("Ctrl+P", "??????? ??????"),
-                            ("Ctrl+Shift+F", "????? ?? ???????"),
-                            ("Ctrl+S", "????????? ????"),
-                            ("Ctrl+F", "????? ? ?????"),
-                            ("??????? / ?????????", "?????? ?? ??????? ?????? ??? ??????? build/run"),
-                            ("Ctrl+,", "?????????"),
+                            ("Ctrl+O", "Открыть файл"),
+                            ("Ctrl+N", "Новый файл"),
+                            ("Ctrl+P", "Палитра команд"),
+                            ("Ctrl+Shift+F", "Поиск по проекту"),
+                            ("Ctrl+S", "Сохранить файл"),
+                            ("Ctrl+F", "Поиск в файле"),
+                            ("Сборка / Запуск", "Кнопки на верхней панели или команды build/run"),
+                            ("Ctrl+,", "Открыть настройки"),
                         ];
                         for (key, desc) in hints {
                             ui.horizontal(|ui| {
@@ -2296,18 +2321,21 @@ impl eframe::App for CoreIdeApp {
                         }
                         ui.add_space(12.0);
                         ui.horizontal_wrapped(|ui| {
-                            if material_button(ui, "??????? ????", &tclone, true).clicked() {
+                            if material_button(ui, "Открыть файл", &tclone, true).clicked() {
                                 self.open_file_dialog();
                             }
-                            if material_button(ui, "??????? ?????", &tclone, false).clicked() {
+                            if material_button(ui, "Открыть папку", &tclone, false).clicked() {
                                 self.open_folder_dialog();
                             }
-                            if material_button(ui, "????? ????", &tclone, false).clicked() {
+                            if material_button(ui, "Новый файл", &tclone, false).clicked() {
                                 self.new_tab();
+                            }
+                            if material_button(ui, "Горячие клавиши", &tclone, false).clicked() {
+                                self.show_shortcuts = true;
                             }
                         });
                         ui.add_space(8.0);
-                        ui.label(RichText::new("?????????: ????? ?????????? ????? ? ?????? ????? ??? ??????? ???????? ????? ????? Ctrl+P.").small().color(tclone.on_surface_variant));
+                        ui.label(RichText::new("Подсказка: полный список сочетаний клавиш — кнопка «Горячие клавиши» сверху или команда shortcuts в палитре (Ctrl+P).").small().color(tclone.on_surface_variant));
                     });
                     paint_glass_sheen(ui.painter(), resp.response.rect, &tclone, 16);
                     return;
@@ -3558,7 +3586,7 @@ impl CoreIdeApp {
             .shadow(shadow_from_spec(t.shadow_spec(theme::ShadowKind::Popover)))
             .inner_margin(egui::Margin::same(14));
 
-        let resp = egui::Window::new("??????? ???????")
+        let resp = egui::Window::new("Горячие клавиши")
             .open(&mut open)
             .collapsible(false)
             .resizable(false)
@@ -3574,20 +3602,20 @@ impl CoreIdeApp {
                 ui.add_space(8.0);
 
                 let shortcuts: [(&str, &str); 14] = [
-                    ("Ctrl+O", "??????? ????"),
-                    ("Ctrl+N", "????? ???????"),
-                    ("Ctrl+S", "????????? ????"),
-                    ("Ctrl+Shift+S", "????????? ???..."),
-                    ("Ctrl+F", "????? ?? ?????"),
-                    ("Ctrl+Shift+F", "????? ?? ???????"),
-                    ("Ctrl+P", "??????? ??????"),
-                    ("Ctrl+W", "??????? ???????"),
-                    ("Ctrl+Tab", "????????? ???????"),
-                    ("Ctrl+,", "??????? ?????????"),
-                    ("??????? ???????", "?????? ??????? (???? ???? ???????)"),
-                    ("??????? ???????", "?????? ??????? (???? ???? ???????)"),
-                    ("Esc", "??????? ??????? / ????"),
-                    ("Enter", "??????????? ???????? ? ???????"),
+                    ("Ctrl+O", "Открыть файл"),
+                    ("Ctrl+N", "Новая вкладка"),
+                    ("Ctrl+S", "Сохранить файл"),
+                    ("Ctrl+Shift+S", "Сохранить как..."),
+                    ("Ctrl+F", "Поиск по файлу"),
+                    ("Ctrl+Shift+F", "Поиск по проекту"),
+                    ("Ctrl+P", "Палитра команд"),
+                    ("Ctrl+W", "Закрыть вкладку"),
+                    ("Ctrl+Tab", "Следующая вкладка"),
+                    ("Ctrl+Shift+Tab", "Предыдущая вкладка"),
+                    ("Ctrl+,", "Открыть настройки"),
+                    ("Кнопки сверху", "Сборка / Запуск проекта"),
+                    ("Esc", "Закрыть окно / поиск / палитру"),
+                    ("Enter", "Подтвердить команду в поле ввода"),
                 ];
 
                 egui::Grid::new("shortcuts_grid")
@@ -3612,7 +3640,7 @@ impl CoreIdeApp {
                             .color(t.on_surface_variant),
                     );
                     ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                        if material_button(ui, "???????", t, true).clicked() {
+                        if material_button(ui, "Закрыть", t, true).clicked() {
                             self.show_shortcuts = false;
                         }
                     });
