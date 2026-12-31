@@ -310,3 +310,96 @@ jobs:
               sys.exit(1)
           print('OK: HTML smoke parse passed.')
           PY
+
+  packaging:
+    name: Packaging sanity checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Shell syntax (install.sh)
+        run: bash -n packaging/linux/install.sh
+
+      - name: Desktop file sanity (coreide.desktop)
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import sys
+
+          p = Path('packaging/linux/coreide.desktop')
+          text = p.read_text(encoding='utf-8')
+          required = ['[Desktop Entry]', 'Exec', 'Name', 'Categories']
+          missing = []
+          for key in required:
+              if key == '[Desktop Entry]':
+                  if not any(line.strip() == '[Desktop Entry]' for line in text.splitlines()):
+                      missing.append(key)
+              else:
+                  # simple key presence check (KEY=...)
+                  found = any(line.startswith(key + '=') or line.startswith(key + ' =') for line in text.splitlines())
+                  if not found:
+                      missing.append(key)
+          if missing:
+              print('FAIL: missing required desktop entries:', ', '.join(missing))
+              sys.exit(1)
+          print('OK: desktop file contains required keys.')
+          PY
+
+      - name: SVG XML validation (xml.etree)
+        run: |
+          python3 - <<'PY'
+          import sys
+          import xml.etree.ElementTree as ET
+          from pathlib import Path
+
+          files = [
+              Path('docs/screenshots/coreide-preview.svg'),
+              Path('docs/icon.svg'),
+          ]
+          bad = []
+          for p in files:
+              try:
+                  ET.parse(p)
+                  print(f'OK: {p}')
+              except Exception as e:
+                  bad.append(f'{p}: {e}')
+          if bad:
+              print('FAIL:')
+              for b in bad:
+                  print(' -', b)
+              sys.exit(1)
+          PY
+
+      - name: Workflow YAML validation (release/android)
+        run: |
+          python3 - <<'PY'
+          import sys
+          from pathlib import Path
+
+          try:
+              import yaml
+          except Exception:
+              print('PyYAML not installed, installing...')
+              import subprocess
+              subprocess.check_call([sys.executable, '-m', 'pip', 'install', 'pyyaml'])
+              import yaml
+
+          files = [
+              Path('.github/workflows/release.yml'),
+              Path('.github/workflows/android.yml'),
+          ]
+          bad = []
+          for p in files:
+              try:
+                  yaml.safe_load(p.read_text(encoding='utf-8'))
+                  print(f'OK: {p}')
+              except Exception as e:
+                  bad.append(f'{p}: {e}')
+          if bad:
+              print('FAIL:')
+              for b in bad:
+                  print(' -', b)
+              sys.exit(1)
+          PY

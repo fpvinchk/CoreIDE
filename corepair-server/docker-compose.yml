@@ -1,0 +1,32 @@
+# CorePair server (MVP)
+#
+# Storage note (no volumes):
+# The server is fully in-memory (see src/state.rs: HashMaps under RwLock for users,
+# sessions, pairing codes, agents). It does not write files or use a database.
+# All state is lost on container restart — this is intentional for the current MVP.
+# When persistent storage is added (e.g. SQLite/Postgres), mount a volume here.
+
+services:
+  corepair:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: corepair-server:local
+    container_name: corepair-server
+    ports:
+      - "8787:8787"
+    environment:
+      COREPAIR_PORT: "8787"
+      RUST_LOG: "info,tower_http=info,axum::rejection=trace,corepair_server=debug"
+      # Optional Supabase auth proxy (uncomment and set values if needed):
+      # SUPABASE_URL: "https://YOUR_PROJECT.supabase.co"
+      # SUPABASE_ANON_KEY: "YOUR_SUPABASE_ANON_OR_PUBLISHABLE_KEY"
+      # Optional CORS allowlist (comma-separated). Omit for permissive "*":
+      # COREPAIR_CORS_ORIGINS: "https://example.com,http://localhost:3000"
+    restart: unless-stopped
+    init: true
+    read_only: true
+    tmpfs:
+      - /tmp
+    security_opt:
+      - no-new-privileges:true

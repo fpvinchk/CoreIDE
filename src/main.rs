@@ -34,7 +34,7 @@ fn main() -> eframe::Result<()> {
     let options = eframe::NativeOptions {
         viewport: egui::ViewportBuilder::default()
             .with_inner_size([1400.0, 900.0])
-            .with_min_inner_size([980.0, 640.0])
+            .with_min_inner_size([1024.0, 640.0])
             .with_title("CoreIDE"),
         ..Default::default()
     };
@@ -2021,9 +2021,13 @@ impl eframe::App for CoreIdeApp {
                     ui.label(RichText::new(&self.status).color(status_color).small());
                     ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                         ui.label(
-                            RichText::new("CoreIDE 0.1.0")
-                                .small()
-                                .color(t.on_surface_variant),
+                            RichText::new(format!(
+                                "CoreIDE {} · {}",
+                                env!("CARGO_PKG_VERSION"),
+                                platform_label()
+                            ))
+                            .small()
+                            .color(t.on_surface_variant),
                         );
                         ui.separator();
                         ui.label(
@@ -3592,6 +3596,30 @@ impl CoreIdeApp {
             });
 
         ui.add_space(10.0);
+        ui.label(RichText::new("О программе").strong().color(t.on_surface));
+        ui.add_space(6.0);
+        ui.label(
+            RichText::new(format!("Версия: {}", env!("CARGO_PKG_VERSION")))
+                .small()
+                .color(t.on_surface_variant),
+        );
+        ui.label(
+            RichText::new(format!("ОС: {}", std::env::consts::OS))
+                .small()
+                .color(t.on_surface_variant),
+        );
+        ui.label(
+            RichText::new(format!("Платформа: {}", platform_label()))
+                .small()
+                .color(t.on_surface_variant),
+        );
+        ui.label(
+            RichText::new(format!("Файл настроек: {}", settings_path().display()))
+                .small()
+                .color(t.on_surface_variant),
+        );
+
+        ui.add_space(10.0);
         ui.label(
             RichText::new(
                 "Примечание: это локальная заглушка. Реальный сервер можно подключить позже.",
@@ -4634,6 +4662,10 @@ fn open_in_os(path: &std::path::Path) {
     {
         let _ = path;
     }
+}
+
+fn platform_label() -> String {
+    format!("{}-{}", std::env::consts::OS, std::env::consts::ARCH)
 }
 
 fn settings_path() -> PathBuf {

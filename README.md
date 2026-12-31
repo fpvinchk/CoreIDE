@@ -6,12 +6,12 @@
 
 **Лёгкая desktop IDE на Rust + egui, с отдельным слоем CorePair для pairing, агентов и mobile-компаньона**
 
-[![Build / Release](https://github.com/nikitawcnu-bit/CoreIDE/actions/workflows/release.yml/badge.svg)](https://github.com/nikitawcnu-bit/CoreIDE/actions/workflows/release.yml)
-[![Android](https://github.com/nikitawcnu-bit/CoreIDE/actions/workflows/android.yml/badge.svg)](https://github.com/nikitawcnu-bit/CoreIDE/actions/workflows/android.yml)
+[![CI](https://github.com/nikitawcnu-bit/CoreIDE/actions/workflows/ci.yml/badge.svg)](https://github.com/nikitawcnu-bit/CoreIDE/actions/workflows/ci.yml)
+[![Release](https://github.com/nikitawcnu-bit/CoreIDE/actions/workflows/release.yml/badge.svg)](https://github.com/nikitawcnu-bit/CoreIDE/actions/workflows/release.yml)
+[![Android APK](https://github.com/nikitawcnu-bit/CoreIDE/actions/workflows/android.yml/badge.svg)](https://github.com/nikitawcnu-bit/CoreIDE/actions/workflows/android.yml)
 [![Pages](https://github.com/nikitawcnu-bit/CoreIDE/actions/workflows/pages.yml/badge.svg)](https://github.com/nikitawcnu-bit/CoreIDE/actions/workflows/pages.yml)
-[![Release](https://img.shields.io/github/v/release/nikitawcnu-bit/CoreIDE?display_name=tag&label=release)](https://github.com/nikitawcnu-bit/CoreIDE/releases)
 [![License](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
-[![Changelog](https://img.shields.io/badge/changelog-docs%2FCHANGELOG.md-informational)](docs/CHANGELOG.md)
+[![Rust](https://img.shields.io/badge/rust-stable-orange.svg)](https://www.rust-lang.org/)
 
 [Превью](docs/index.html#preview) • [Mockup](docs/mockup.html) • [Спецификация](docs/PRODUCT_SPEC.md) • [Архитектура](docs/ARCHITECTURE.md) • [CorePair](docs/COREPAIR.md) • [Changelog](docs/CHANGELOG.md) • [Contributing](CONTRIBUTING.md) • [Security](SECURITY.md) • [License](LICENSE)
 
@@ -62,8 +62,9 @@
 ### Linux
 
 1. Скачайте `.tar.gz` из Releases, распакуйте.
-2. При необходимости запустите `install.sh` из `packaging/linux`.
-3. Зависимости GTK: `sudo apt-get install -y pkg-config libgtk-3-dev libxcb-render0-dev libxcb-shape0-dev libxcb-xfixes0-dev libxkbcommon-dev libssl-dev`
+2. При необходимости запустите [`install.sh`](packaging/linux/install.sh) из `packaging/linux` (удаление — [`uninstall.sh`](packaging/linux/uninstall.sh)).
+3. Для CorePair server (systemd): см. [`packaging/server/`](packaging/server/README.md) (юнит [`corepair-server.service`](packaging/server/corepair-server.service)).
+4. Зависимости GTK: `sudo apt-get install -y pkg-config libgtk-3-dev libxcb-render0-dev libxcb-shape0-dev libxcb-xfixes0-dev libxkbcommon-dev libssl-dev`
 
 ### macOS
 

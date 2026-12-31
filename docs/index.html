@@ -930,6 +930,18 @@ http://127.0.0.1:8787/mobile</code></pre>
             <h3>Где исходный код?</h3>
             <p>На GitHub: <a href="https://github.com/nikitawcnu-bit/CoreIDE" target="_blank" rel="noopener noreferrer">github.com/nikitawcnu-bit/CoreIDE</a>. Там же релизы, issues и документация.</p>
           </article>
+          <article class="card">
+            <h3>Есть ли Linux-сборка?</h3>
+            <p>Да. В <a href="https://github.com/nikitawcnu-bit/CoreIDE/releases" target="_blank" rel="noopener noreferrer">Releases</a> есть архив <span class="mono">.tar.gz</span> для Linux (x64) и скрипт установки <span class="mono">install.sh</span>.</p>
+          </article>
+          <article class="card">
+            <h3>Где хранятся настройки?</h3>
+            <p>По ОС: Windows — <span class="mono">%APPDATA%\CoreIDE\</span> (или папка рядом с exe), Linux — <span class="mono">~/.config/CoreIDE/</span>, macOS — <span class="mono">~/Library/Application Support/CoreIDE/</span>.</p>
+          </article>
+          <article class="card">
+            <h3>Как запустить CorePair?</h3>
+            <p>Из исходников: <span class="mono">cd corepair-server &amp;&amp; cargo run</span> (порт 8787 по умолчанию). В IDE откройте панель CorePair или веб-клиент <span class="mono">/mobile</span>.</p>
+          </article>
         </div>
       </section>
 
@@ -979,7 +991,7 @@ http://127.0.0.1:8787/mobile</code></pre>
             <div class="cmd-block">
               <div class="cmd-head">
                 <span class="cmd-title">Терминал</span>
-                <button class="copy-btn" type="button" data-copy="cargo run -p corepair-server" aria-label="Скопировать команду запуска CorePair">
+                <button class="copy-btn" type="button" data-copy="cd corepair-server &amp;&amp; cargo run" aria-label="Скопировать команду запуска CorePair">
                   <svg class="copy-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
                   <span class="copy-text">Копировать</span>
                 </button>
@@ -1016,15 +1028,21 @@ http://127.0.0.1:8787/mobile</code></pre>
           <article class="card">
             <span class="card-label live" style="font-size:22px;line-height:1;display:inline-flex;align-items:center;justify-content:center;width:48px;height:48px;padding:0;border-radius:14px;">&#128039;</span>
             <h3 style="margin-top:14px">Linux</h3>
-            <p>Архив для Linux с готовым бинарником и скриптом быстрой установки <span class="mono">install.sh</span>.</p>
-            <p class="note"><strong>Платформа:</strong> x64 &middot; <strong>Формат:</strong> .tar.gz + install.sh &middot; <strong>Требования:</strong> glibc, x86_64</p>
+            <p>Сборка из исходников (Ubuntu/Debian) или готовый архив из релизов.</p>
+            <p class="note"><strong>Зависимости (GTK3):</strong> <span class="mono">libgtk-3-dev libxcb-render0-dev libxcb-shape0-dev libxcb-xfixes0-dev libxkbcommon-dev</span></p>
+            <pre class="code-block cmd-pre" style="margin-top:12px"><code><span class="c"># Зависимости, сборка, установка, запуск</span>
+<span class="p">sudo</span> apt-get install -y libgtk-3-dev libxcb-render0-dev libxcb-shape0-dev libxcb-xfixes0-dev libxkbcommon-dev
+<span class="p">cargo</span> build --release
+<span class="p">bash</span> packaging/linux/install.sh
+<span class="p">./target/release/coreide</span></code></pre>
+            <p class="note" style="margin-top:10px"><strong>Архитектура:</strong> x64 &middot; <strong>Формат:</strong> .tar.gz + install.sh &middot; <strong>Проверено:</strong> Ubuntu/Debian</p>
             <div class="actions" style="margin-top:18px">
               <a class="btn btn-primary" href="https://github.com/nikitawcnu-bit/CoreIDE/releases" target="_blank" rel="noopener noreferrer">Скачать для Linux</a>
             </div>
           </article>
 
           <article class="card">
-            <span class="card-label live" style="font-size:22px;line-height:1;display:inline-flex;align-items:center;justify-content:center;width:48px;height:48px;padding:0;border-radius:14px;">&#63743;</span>
+            <span class="card-label live" style="font-size:22px;line-height:1;display:inline-flex;align-items:center;justify-content:center;width:44px;height:44px;border-radius:10px;background:#1a1a1a;color:#fff;margin-bottom:12px;">&#63743;</span>
             <h3 style="margin-top:14px">macOS</h3>
             <p>Сборка для Mac на Apple Silicon. Подходит для локальной разработки и запуска CoreIDE без сборки из исходников.</p>
             <p class="note"><strong>Платформа:</strong> arm64 &middot; <strong>Формат:</strong> релизный архив &middot; <strong>Требования:</strong> macOS (Apple Silicon)</p>

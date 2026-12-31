@@ -1,0 +1,24 @@
+# Build artifacts
+target/
+
+# VCS / IDE
+.git/
+.gitignore
+.vscode/
+.idea/
+
+# Local env/secrets
+.env
+.env.*
+!.env.example
+
+# Docs/tests not needed in image build context
+tests/
+docs/
+README.md
+
+# Agent/meta
+*.log
+*.tmp
+.DS_Store
+Thumbs.db

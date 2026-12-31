@@ -1,0 +1,33 @@
+﻿# corepair-server systemd unit (template)
+#
+# Install:
+#   sudo cp packaging/server/corepair-server.service /etc/systemd/system/corepair-server.service
+#   sudo systemctl daemon-reload
+#   sudo systemctl enable --now corepair-server
+#
+# Notes:
+# - WorkingDirectory: set to your CoreIDE deploy/checkout path (where you want the service to run from).
+# - ExecStart assumes `corepair-server` is in PATH (e.g. /usr/local/bin/corepair-server). Use an absolute path if needed.
+# - User= is intentionally not set here. Add `User=<service-user>` (and optionally `Group=`) for a non-root deployment.
+# - Port: code reads COREPAIR_PORT (default 8787; see corepair-server/src/main.rs: read_port_from_env("COREPAIR_PORT", DEFAULT_PORT)).
+#   PORT is not read by the server.
+
+[Unit]
+Description=CoreIDE pairing server (corepair-server)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+WorkingDirectory=/opt/coreide
+Environment=COREPAIR_PORT=8787
+ExecStart=corepair-server
+Restart=on-failure
+RestartSec=2
+
+# Optional hardening (uncomment as appropriate for your deployment):
+# NoNewPrivileges=true
+# PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target

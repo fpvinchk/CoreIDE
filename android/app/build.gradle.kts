@@ -1,16 +1,19 @@
-plugins {
+﻿plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
 }
 
 android {
     namespace = "com.coreide.corepair"
+    // SDK levels: minSdk 26 covers modern devices; target/compile 34 are stable for this MVP.
     compileSdk = 34
 
     defaultConfig {
         applicationId = "com.coreide.corepair"
         minSdk = 26
         targetSdk = 34
+        // Versioning: single source of truth for the Android app is here.
+        // Bump versionCode monotonically per release; versionName follows semver (MVP).
         versionCode = 1
         versionName = "0.1.0"
 
@@ -20,9 +23,19 @@ android {
         }
     }
 
+    signingConfigs {
+        // MVP: no dedicated release keystore in the repo, so release falls back to debug signing.
+        // PROD: define a real "release" signingConfig sourced from env/CI secrets
+        // (e.g. KEYSTORE_PATH, KEYSTORE_PASSWORD, KEY_ALIAS, KEY_PASSWORD). NEVER commit secrets.
+    }
+
     buildTypes {
         release {
-            isMinifyEnabled = false
+            // Sign with debug key only when no dedicated release keystore is configured (MVP).
+            // When a real "release" signingConfig is added above (env/CI), it will be used instead.
+            signingConfig = signingConfigs.findByName("release") ?: signingConfigs.getByName("debug")
+            isMinifyEnabled = true
+            isShrinkResources = true
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
@@ -32,6 +45,7 @@ android {
             // debug APK for pairing tests
         }
     }
+
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
