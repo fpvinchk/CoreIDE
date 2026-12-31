@@ -1621,7 +1621,7 @@ impl CoreIdeApp {
             "show_output" => {
                 self.settings.show_bottom_panel = true;
                 self.bottom_tab = BottomTab::Output;
-                self.status = "??????? ?????? ???????".to_string();
+                self.status = "Открыта панель вывода".to_string();
             }
             "open_project_folder" => {
                 let dir = if self.explorer_dir.exists() {
@@ -1636,14 +1636,8 @@ impl CoreIdeApp {
                     std::env::current_dir().unwrap_or_else(|_| PathBuf::from("."))
                 };
                 if dir.exists() {
-                    #[cfg(windows)]
-                    {
-                        let _ = std::process::Command::new("explorer").arg(&dir).spawn();
-                    }
-                    #[cfg(not(windows))]
-                    {
-                        let _ = std::process::Command::new("xdg-open").arg(&dir).spawn();
-                    }
+                    open_in_os(&dir);
+
                     self.log(format!("??????? ????? ???????: {}", dir.display()));
                     self.status = "????? ??????? ??????? ? ???????".to_string();
                 } else {
@@ -2820,18 +2814,14 @@ impl CoreIdeApp {
             Err(e) => {
                 self.explorer_entries.clear();
                 self.explorer_last_refresh = Some(Instant::now());
-                self.log(format!(
-                    "Ошибка чтения папки {}: {e}",
-                    self.explorer_dir.display()
-                ));
+                self.status = format!("Ошибка чтения папки {}: {e}", self.explorer_dir.display());
             }
         }
     }
-
     fn open_project_search(&mut self) {
         self.settings.show_sidebar = true;
         self.sidebar_tab = SidebarTab::Search;
-        self.status = "Поиск по проекту: введите запрос и нажмите «Найти»".to_string();
+        self.status = "Поиск по проекту: введите запрос и нажмите Найти".to_string();
     }
 
     fn start_project_search(&mut self) {
@@ -4589,14 +4579,71 @@ fn char_index_from_line_col(text: &str, line: usize, col: usize) -> usize {
     byte_to_char_index(text, target_byte)
 }
 
-fn settings_path() -> PathBuf {
-    if let Ok(appdata) = std::env::var("APPDATA") {
-        PathBuf::from(appdata).join("CoreIDE").join("settings.json")
-    } else if let Ok(home) = std::env::var("USERPROFILE") {
-        PathBuf::from(home).join(".coreide").join("settings.json")
-    } else {
-        PathBuf::from("coreide_settings.json")
+fn open_in_os(path: &std::path::Path) {
+    #[cfg(target_os = "windows")]
+    {
+        let _ = std::process::Command::new("cmd")
+            .args(["/C", "start", ""])
+            .arg(path)
+            .spawn();
     }
+    #[cfg(target_os = "macos")]
+    {
+        let _ = std::process::Command::new("open").arg(path).spawn();
+    }
+    #[cfg(target_os = "linux")]
+    {
+        let _ = std::process::Command::new("xdg-open").arg(path).spawn();
+    }
+    #[cfg(not(any(target_os = "windows", target_os = "macos", target_os = "linux")))]
+    {
+        let _ = path;
+    }
+}
+
+fn settings_path() -> PathBuf {
+    #[cfg(target_os = "windows")]
+    {
+        if let Ok(appdata) = std::env::var("APPDATA") {
+            return PathBuf::from(appdata).join("CoreIDE").join("settings.json");
+        }
+        if let Ok(home) = std::env::var("USERPROFILE").or_else(|_| std::env::var("HOME")) {
+            return PathBuf::from(home).join(".coreide").join("settings.json");
+        }
+    }
+
+    #[cfg(target_os = "macos")]
+    {
+        if let Ok(home) = std::env::var("HOME") {
+            return PathBuf::from(home)
+                .join("Library")
+                .join("Application Support")
+                .join("CoreIDE")
+                .join("settings.json");
+        }
+    }
+
+    #[cfg(target_os = "linux")]
+    {
+        if let Ok(xdg) = std::env::var("XDG_CONFIG_HOME") {
+            if !xdg.trim().is_empty() {
+                return PathBuf::from(xdg).join("CoreIDE").join("settings.json");
+            }
+        }
+        if let Ok(home) = std::env::var("HOME") {
+            return PathBuf::from(home)
+                .join(".config")
+                .join("CoreIDE")
+                .join("settings.json");
+        }
+    }
+
+    // Fallback: ~/.coreide/settings.json
+    if let Ok(home) = std::env::var("HOME").or_else(|_| std::env::var("USERPROFILE")) {
+        return PathBuf::from(home).join(".coreide").join("settings.json");
+    }
+
+    PathBuf::from(".coreide").join("settings.json")
 }
 
 fn load_settings() -> (Settings, String) {

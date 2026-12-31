@@ -995,32 +995,62 @@ http://127.0.0.1:8787/mobile</code></pre>
           </article>
         </div>
       </section>
-      <section class="section" id="download" aria-labelledby="download-title">
+            <section class="section" id="download" aria-labelledby="download-title">
         <div class="section-head">
-          <p class="eyebrow">Скачать и собрать</p>
-          <h2 id="download-title">Начните с готового релиза или соберите сами</h2>
-          <p class="sub">Самый простой путь — скачать релиз для своей системы. Если хотите проверить текущую версию из репозитория, сборка занимает несколько команд.</p>
+          <p class="eyebrow">Скачать</p>
+          <h2 id="download-title">Выберите сборку для вашей платформы</h2>
+          <p class="sub">Готовые релизы публикуются на GitHub. Скачайте архив для своей системы, установите мобильный компаньон или соберите CoreIDE из исходников.</p>
         </div>
+
         <div class="grid two">
           <article class="card">
-            <span class="card-label live">Готовая сборка</span>
-            <h3>Скачать релиз</h3>
-            <p>Релизы публикуются на GitHub. Выберите подходящий файл для вашей платформы и запустите приложение.</p>
-            <div class="actions" style="margin-top:20px">
-              <a class="btn btn-primary" href="https://github.com/nikitawcnu-bit/CoreIDE/releases" target="_blank" rel="noopener noreferrer">Открыть релизы</a>
-              <a class="btn btn-secondary" href="https://github.com/nikitawcnu-bit/CoreIDE" target="_blank" rel="noopener noreferrer">Репозиторий</a>
+            <span class="card-label live" style="font-size:22px;line-height:1;display:inline-flex;align-items:center;justify-content:center;width:48px;height:48px;padding:0;border-radius:14px;">&#128187;</span>
+            <h3 style="margin-top:14px">Windows</h3>
+            <p>Портативная сборка для Windows. Распакуйте архив и запустите <span class="mono">coreide.exe</span>.</p>
+            <p class="note"><strong>Платформа:</strong> x64 &middot; <strong>Формат:</strong> .zip &middot; <strong>Требования:</strong> Windows 10+</p>
+            <div class="actions" style="margin-top:18px">
+              <a class="btn btn-primary" href="https://github.com/nikitawcnu-bit/CoreIDE/releases" target="_blank" rel="noopener noreferrer">Скачать для Windows</a>
             </div>
-            <p class="note"><strong>Платформы:</strong> Windows и Linux. Android companion собирается отдельно.</p>
           </article>
 
-          <article class="card" style="padding:0;overflow:hidden">
-            <div style="padding:24px 24px 0">
-              <span class="card-label live">Из исходников</span>
-              <h3>Сборка через Cargo</h3>
-              <p>Понадобится установленный Rust toolchain (stable).</p>
+          <article class="card">
+            <span class="card-label live" style="font-size:22px;line-height:1;display:inline-flex;align-items:center;justify-content:center;width:48px;height:48px;padding:0;border-radius:14px;">&#128039;</span>
+            <h3 style="margin-top:14px">Linux</h3>
+            <p>Архив для Linux с готовым бинарником и скриптом быстрой установки <span class="mono">install.sh</span>.</p>
+            <p class="note"><strong>Платформа:</strong> x64 &middot; <strong>Формат:</strong> .tar.gz + install.sh &middot; <strong>Требования:</strong> glibc, x86_64</p>
+            <div class="actions" style="margin-top:18px">
+              <a class="btn btn-primary" href="https://github.com/nikitawcnu-bit/CoreIDE/releases" target="_blank" rel="noopener noreferrer">Скачать для Linux</a>
             </div>
-            <div style="padding:18px 24px 24px">
-              <pre class="code-block"><span class="code-bar"><span class="dots" aria-hidden="true"><i></i><i></i><i></i></span>Терминал</span><code><span class="c"># Клонировать репозиторий</span>
+          </article>
+
+          <article class="card">
+            <span class="card-label live" style="font-size:22px;line-height:1;display:inline-flex;align-items:center;justify-content:center;width:48px;height:48px;padding:0;border-radius:14px;">&#63743;</span>
+            <h3 style="margin-top:14px">macOS</h3>
+            <p>Сборка для Mac на Apple Silicon. Подходит для локальной разработки и запуска CoreIDE без сборки из исходников.</p>
+            <p class="note"><strong>Платформа:</strong> arm64 &middot; <strong>Формат:</strong> релизный архив &middot; <strong>Требования:</strong> macOS (Apple Silicon)</p>
+            <div class="actions" style="margin-top:18px">
+              <a class="btn btn-primary" href="https://github.com/nikitawcnu-bit/CoreIDE/releases" target="_blank" rel="noopener noreferrer">Скачать для macOS</a>
+            </div>
+          </article>
+
+          <article class="card">
+            <span class="card-label live" style="font-size:22px;line-height:1;display:inline-flex;align-items:center;justify-content:center;width:48px;height:48px;padding:0;border-radius:14px;">&#128241;</span>
+            <h3 style="margin-top:14px">Android</h3>
+            <p>Мобильный компаньон CoreIDE: подключение к рабочей сессии, чат и быстрые действия прямо с телефона.</p>
+            <p class="note"><strong>Платформа:</strong> Android &middot; <strong>Формат:</strong> APK / исходники &middot; <strong>Требования:</strong> Android 8.0+</p>
+            <div class="actions" style="margin-top:18px">
+              <a class="btn btn-primary" href="https://github.com/nikitawcnu-bit/CoreIDE/tree/main/android" target="_blank" rel="noopener noreferrer">Репозиторий android/</a>
+              <a class="btn btn-secondary" href="https://github.com/nikitawcnu-bit/CoreIDE/actions" target="_blank" rel="noopener noreferrer">Сборки в Actions</a>
+            </div>
+          </article>
+        </div>
+
+        <div class="card" style="margin-top:22px">
+          <span class="card-label">Сборка из исходников</span>
+          <h3>Через Cargo</h3>
+          <p>Если готовой сборки для вашей системы ещё нет, соберите CoreIDE из исходников. Понадобится установленный Rust toolchain (stable).</p>
+          <div style="margin-top:16px">
+            <pre class="code-block"><span class="code-bar"><span class="dots" aria-hidden="true"><i></i><i></i><i></i></span>Терминал</span><code><span class="c"># Клонировать репозиторий</span>
 <span class="p">git</span> clone https://github.com/nikitawcnu-bit/CoreIDE.git
 <span class="p">cd</span> CoreIDE
 
@@ -1029,16 +1059,11 @@ http://127.0.0.1:8787/mobile</code></pre>
 
 <span class="c"># Собрать release-версию</span>
 <span class="p">cargo</span> build --release</code></pre>
-              <ul class="steps" aria-label="Шаги сборки">
-                <li><span class="step-n">1</span><span>Установите Rust через <span class="mono">rustup</span>.</span></li>
-                <li><span class="step-n">2</span><span>Выполните <span class="mono">cargo run</span> в корне репозитория.</span></li>
-                <li><span class="step-n">3</span><span>Для мобильной связки запустите <span class="mono">corepair-server</span> отдельно.</span></li>
-              </ul>
-              <p class="note" style="margin-top:16px"><strong>Подсказка:</strong> в самой IDE есть поиск по проекту (<span class="mono">Ctrl+Shift+F</span>) и кнопки <strong>Собрать</strong> / <strong>Запуск</strong>.</p>
-            </div>
-          </article>
+          </div>
+          <p class="note" style="margin-top:14px"><strong>Подсказка:</strong> для мобильной связки можно запустить <span class="mono">corepair-server</span> отдельно и открыть экран <strong>Мобильный агент</strong> в самой IDE.</p>
         </div>
       </section>
+
 
       <section class="section" id="docs" aria-labelledby="docs-title">
         <div class="section-head">

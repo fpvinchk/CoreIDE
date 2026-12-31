@@ -1,4 +1,4 @@
-﻿name: Android Debug APK
+name: Android Debug APK
 
 on:
   workflow_dispatch:
@@ -6,10 +6,12 @@ on:
     branches: ["main"]
     paths:
       - "android/**"
+      - "android/README.md"
       - ".github/workflows/android.yml"
   pull_request:
     paths:
       - "android/**"
+      - "android/README.md"
       - ".github/workflows/android.yml"
 
 permissions:
@@ -102,9 +104,10 @@ jobs:
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: CoreIDE-android-debug-apk
+          name: corepair-debug.apk
           path: |
+            android/app/build/outputs/apk/debug/*.apk
             android/CoreIDE-android-debug.apk
             android/CoreIDE-android-debug.apk.sha256
           if-no-files-found: error
-          retention-days: 14
+          retention-days: 30

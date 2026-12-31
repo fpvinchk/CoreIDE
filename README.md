@@ -42,14 +42,41 @@
 
 > Пока реальных скриншотов в репозитории нет — используйте preview/mockup выше как актуальную визуальную референцию.
 
-## Сборка и запуск
+## Установка
 
-### Требования
+Готовые сборки на [Releases](https://github.com/nikitawcnu-bit/CoreIDE/releases). Для Android debug APK: [Android workflow](https://github.com/nikitawcnu-bit/CoreIDE/actions/workflows/android.yml).
 
-- Rust toolchain (stable)
-- Для Android companion: Android Studio / Android SDK + JDK 17
+### Таблица совместимости
 
-### Desktop (из исходников)
+| Платформа | Архитектура / версия | Формат |
+|---|---|---|
+| Windows | Windows 10+ / x86_64 | `.zip` (Releases) |
+| Linux | Linux x86_64 | `.tar.gz` (Releases) |
+| macOS | macOS arm64 | `.tar.gz` (Releases) |
+| Android | Android 8+ (API 26+) | `.apk` (Actions / Releases) |
+
+### Windows
+
+1. Скачайте `.zip` из Releases, распакуйте, запустите `coreide.exe`.
+
+### Linux
+
+1. Скачайте `.tar.gz` из Releases, распакуйте.
+2. При необходимости запустите `install.sh` из `packaging/linux`.
+3. Зависимости GTK: `sudo apt-get install -y pkg-config libgtk-3-dev libxcb-render0-dev libxcb-shape0-dev libxcb-xfixes0-dev libxkbcommon-dev libssl-dev`
+
+### macOS
+
+1. Скачайте `.tar.gz` (arm64) из Releases, распакуйте, запустите `coreide`.
+
+### Android
+
+- Инструкция: [android/README.md](android/README.md).
+- APK: [Actions / Android workflow](https://github.com/nikitawcnu-bit/CoreIDE/actions/workflows/android.yml).
+
+### Из исходников (desktop)
+
+Требования: Rust toolchain (stable).
 
 ```bash
 git clone https://github.com/nikitawcnu-bit/CoreIDE.git
@@ -57,13 +84,13 @@ cd CoreIDE
 cargo run
 ```
 
-Сборка release-версии:
+Сборка release:
 
 ```bash
 cargo build --release
 ```
 
-Готовый бинарник будет в `target/release/` (`coreide` / `coreide.exe`).
+Бинарник: `target/release/` (`coreide` / `coreide.exe`).
 
 ### В самом IDE
 

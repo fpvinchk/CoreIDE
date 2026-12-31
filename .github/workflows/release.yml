@@ -1,4 +1,4 @@
-﻿name: Release
+name: Release
 
 on:
   push:
@@ -20,7 +20,7 @@ env:
 
 jobs:
   build-desktop:
-    name: Build ${{ matrix.os }} (${{ matrix.target }})
+    name: Build ${{ matrix.os }} (${{ matrix.arch }})
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 45
     strategy:
@@ -28,20 +28,23 @@ jobs:
       matrix:
         include:
           - os: windows
+            arch: x64
             runner: windows-latest
             target: x86_64-pc-windows-msvc
-            artifact: CoreIDE-windows-x64.exe
-            binary: coreide.exe
+            binary: CoreIDE.exe
+            artifact: CoreIDE-windows-x64
           - os: linux
+            arch: x64
             runner: ubuntu-latest
             target: x86_64-unknown-linux-gnu
+            binary: CoreIDE
             artifact: CoreIDE-linux-x64
-            binary: coreide
           - os: macos
-            runner: macos-latest
+            arch: arm64
+            runner: macos-14
             target: aarch64-apple-darwin
+            binary: CoreIDE
             artifact: CoreIDE-macos-arm64
-            binary: coreide
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -51,12 +54,11 @@ jobs:
         with:
           targets: ${{ matrix.target }}
 
-      - name: Cache Rust build
+      - name: Cache cargo
         uses: Swatinem/rust-cache@v2
         with:
           workspaces: |
             . -> target
-          key: release-${{ matrix.target }}
           cache-on-failure: true
           save-if: ${{ github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/') || github.event_name == 'workflow_dispatch' }}
 
@@ -85,35 +87,99 @@ jobs:
           $ErrorActionPreference = 'Stop'
           $src = "target/${{ matrix.target }}/release/${{ matrix.binary }}"
           if (!(Test-Path $src)) { throw "Binary not found: $src" }
-          Copy-Item $src "${{ matrix.artifact }}"
-          $hash = (Get-FileHash "${{ matrix.artifact }}" -Algorithm SHA256).Hash.ToLower()
-          "$hash  ${{ matrix.artifact }}" | Out-File -Encoding ascii "${{ matrix.artifact }}.sha256"
-          Get-Item "${{ matrix.artifact }}","${{ matrix.artifact }}.sha256" | Select-Object Name,Length
+          $pkg = "package/${{ matrix.artifact }}"
+          New-Item -ItemType Directory -Force -Path $pkg | Out-Null
+          Copy-Item $src "$pkg/coreide.exe"
+          Copy-Item "LICENSE" "$pkg/"
+          Copy-Item "README.md" "$pkg/"
+          $zip = "${{ matrix.artifact }}.zip"
+          if (Test-Path $zip) { Remove-Item $zip -Force }
+          Compress-Archive -Path "$pkg/*" -DestinationPath $zip -Force
+          $hash = (Get-FileHash $zip -Algorithm SHA256).Hash.ToLower()
+          "$hash $zip" | Out-File -Encoding ascii "$zip.sha256"
+          "$hash $zip" | Out-File -Encoding ascii "checksums.txt"
+          Get-Item $zip,"$zip.sha256" | Select-Object Name,Length
 
-      - name: Prepare artifact (Unix)
-        if: matrix.os != 'windows'
+      - name: Prepare artifact (Linux)
+        if: matrix.os == 'linux'
         shell: bash
         run: |
           set -euo pipefail
           src="target/${{ matrix.target }}/release/${{ matrix.binary }}"
           test -f "$src" || { echo "Binary not found: $src"; exit 1; }
-          cp "$src" "${{ matrix.artifact }}"
-          chmod +x "${{ matrix.artifact }}"
-          if command -v sha256sum >/dev/null 2>&1; then
-            sha256sum "${{ matrix.artifact }}" > "${{ matrix.artifact }}.sha256"
+          pkg="package/${{ matrix.artifact }}"
+          mkdir -p "$pkg"
+          cp "$src" "$pkg/coreide"
+          chmod +x "$pkg/coreide"
+          cp LICENSE README.md "$pkg/"
+          # Use existing desktop file if present, otherwise create a minimal one
+          if [ -f "packaging/linux/coreide.desktop" ]; then
+            cp "packaging/linux/coreide.desktop" "$pkg/coreide.desktop"
           else
-            shasum -a 256 "${{ matrix.artifact }}" > "${{ matrix.artifact }}.sha256"
+            cat > "$pkg/coreide.desktop" <<'DESKTOP'
+          [Desktop Entry]
+          Type=Application
+          Name=CoreIDE
+          Comment=CoreIDE
+          Exec=coreide
+          Icon=coreide
+          Terminal=false
+          Categories=Development;IDE;
+          DESKTOP
           fi
-          ls -lh "${{ matrix.artifact }}" "${{ matrix.artifact }}.sha256"
-          cat "${{ matrix.artifact }}.sha256"
+          if [ -f "assets/icon.svg" ]; then
+            cp "assets/icon.svg" "$pkg/icon.svg"
+          fi
+          tar -C package -czf "${{ matrix.artifact }}.tar.gz" "${{ matrix.artifact }}"
+          sha256sum "${{ matrix.artifact }}.tar.gz" > "${{ matrix.artifact }}.tar.gz.sha256"
+          cp "${{ matrix.artifact }}.tar.gz.sha256" checksums.txt
+          ls -lh "${{ matrix.artifact }}.tar.gz" "${{ matrix.artifact }}.tar.gz.sha256"
+          cat "${{ matrix.artifact }}.tar.gz.sha256"
 
-      - name: Upload artifact
+      - name: Prepare artifact (macOS)
+        if: matrix.os == 'macos'
+        shell: bash
+        run: |
+          set -euo pipefail
+          src="target/${{ matrix.target }}/release/${{ matrix.binary }}"
+          test -f "$src" || { echo "Binary not found: $src"; exit 1; }
+          pkg="package/${{ matrix.artifact }}"
+          mkdir -p "$pkg"
+          cp "$src" "$pkg/coreide"
+          chmod +x "$pkg/coreide"
+          cp LICENSE README.md "$pkg/"
+          tar -C package -czf "${{ matrix.artifact }}.tar.gz" "${{ matrix.artifact }}"
+          if command -v sha256sum >/dev/null 2>&1; then
+            sha256sum "${{ matrix.artifact }}.tar.gz" > "${{ matrix.artifact }}.tar.gz.sha256"
+          else
+            shasum -a 256 "${{ matrix.artifact }}.tar.gz" > "${{ matrix.artifact }}.tar.gz.sha256"
+          fi
+          cp "${{ matrix.artifact }}.tar.gz.sha256" checksums.txt
+          ls -lh "${{ matrix.artifact }}.tar.gz" "${{ matrix.artifact }}.tar.gz.sha256"
+          cat "${{ matrix.artifact }}.tar.gz.sha256"
+
+      - name: Upload artifact (Windows)
+        if: matrix.os == 'windows'
         uses: actions/upload-artifact@v4
         with:
           name: ${{ matrix.artifact }}
           path: |
-            ${{ matrix.artifact }}
-            ${{ matrix.artifact }}.sha256
+            ${{ matrix.artifact }}.zip
+            ${{ matrix.artifact }}.zip.sha256
+            checksums.txt
+          if-no-files-found: error
+          retention-days: 14
+          compression-level: 6
+
+      - name: Upload artifact (Linux/macOS)
+        if: matrix.os != 'windows'
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.artifact }}
+          path: |
+            ${{ matrix.artifact }}.tar.gz
+            ${{ matrix.artifact }}.tar.gz.sha256
+            checksums.txt
           if-no-files-found: error
           retention-days: 14
           compression-level: 6
@@ -232,14 +298,14 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p release
-          # Collect known artifacts (desktop required, android optional)
+          # Collect packaged desktop artifacts (required) + android (optional)
           for f in \
-            dist/CoreIDE-windows-x64.exe/CoreIDE-windows-x64.exe \
-            dist/CoreIDE-windows-x64.exe/CoreIDE-windows-x64.exe.sha256 \
-            dist/CoreIDE-linux-x64/CoreIDE-linux-x64 \
-            dist/CoreIDE-linux-x64/CoreIDE-linux-x64.sha256 \
-            dist/CoreIDE-macos-arm64/CoreIDE-macos-arm64 \
-            dist/CoreIDE-macos-arm64/CoreIDE-macos-arm64.sha256 \
+            dist/CoreIDE-windows-x64/CoreIDE-windows-x64.zip \
+            dist/CoreIDE-windows-x64/CoreIDE-windows-x64.zip.sha256 \
+            dist/CoreIDE-linux-x64/CoreIDE-linux-x64.tar.gz \
+            dist/CoreIDE-linux-x64/CoreIDE-linux-x64.tar.gz.sha256 \
+            dist/CoreIDE-macos-arm64/CoreIDE-macos-arm64.tar.gz \
+            dist/CoreIDE-macos-arm64/CoreIDE-macos-arm64.tar.gz.sha256 \
             dist/CoreIDE-android-debug.apk/CoreIDE-android-debug.apk \
             dist/CoreIDE-android-debug.apk/CoreIDE-android-debug.apk.sha256; do
             if [ -f "$f" ]; then
@@ -248,12 +314,16 @@ jobs:
               echo "Optional/missing artifact: $f"
             fi
           done
-          # Combined checksums (for convenience)
-          if ls release/*.sha256 >/dev/null 2>&1; then
-            cat release/*.sha256 > release/SHA256SUMS.txt
-          fi
+          # Combined checksums (required by task: checksums.txt in artifacts)
+          : > release/checksums.txt
+          for f in release/*.sha256; do
+            [ -f "$f" ] && cat "$f" >> release/checksums.txt
+          done
+          cp release/checksums.txt release/SHA256SUMS.txt
           echo "Release bundle:"
           ls -lh release/
+          echo "Checksums:"
+          cat release/checksums.txt
 
       - name: Publish release
         uses: softprops/action-gh-release@v2
@@ -270,12 +340,13 @@ jobs:
             Desktop (Windows/Linux/macOS) + Android (debug, best-effort) release artifacts.
 
             - Full changelog: [`docs/CHANGELOG.md`](https://github.com/${{ github.repository }}/blob/${{ github.ref_name }}/docs/CHANGELOG.md)
-            - Checksums: `SHA256SUMS.txt` (combined) and per-artifact `*.sha256` files
+            - Checksums: `checksums.txt` (combined) and per-artifact `*.sha256` files
           files: |
-            release/CoreIDE-windows-x64.exe
-            release/CoreIDE-linux-x64
-            release/CoreIDE-macos-arm64
+            release/CoreIDE-windows-x64.zip
+            release/CoreIDE-linux-x64.tar.gz
+            release/CoreIDE-macos-arm64.tar.gz
             release/CoreIDE-android-debug.apk
+            release/checksums.txt
             release/SHA256SUMS.txt
             release/*.sha256
         env:
