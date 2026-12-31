@@ -90,6 +90,10 @@ pub struct MaterialTheme {
     pub glass_highlight: Color32,
     /// Тень стеклянной поверхности.
     pub glass_shadow: Color32,
+    /// Полупрозрачная frosted-поверхность (основной стеклянный слой).
+    pub surface_glass: Color32,
+    /// Полупрозрачная frosted-поверхность для оверлеев/модалок.
+    pub overlay_glass: Color32,
     /// Стеклянная панель.
     pub glass_panel: Color32,
     /// Стеклянная панель в hover-состоянии.
@@ -426,6 +430,24 @@ impl MaterialTheme {
             ),
             242,
         );
+
+        // Frosted semantic aliases (explicit tokens for liquid-glass surfaces).
+        let surface_glass = with_alpha(
+            mix(
+                surface_container,
+                glass_tint,
+                if dark { 0.26 } else { 0.34 },
+            ),
+            if dark { 194 } else { 214 },
+        );
+        let overlay_glass = with_alpha(
+            mix(
+                surface_container_high,
+                background,
+                if dark { 0.10 } else { 0.08 },
+            ),
+            if dark { 232 } else { 238 },
+        );
         let glass_sheen_top = if dark {
             Color32::from_rgba_unmultiplied(255, 255, 255, 26)
         } else {
@@ -736,6 +758,8 @@ impl MaterialTheme {
             glass_border,
             glass_highlight,
             glass_shadow,
+            surface_glass,
+            overlay_glass,
             glass_panel,
             glass_panel_hover,
             glass_panel_active,
@@ -1948,6 +1972,56 @@ mod tests {
                 // Effective bg must be fully opaque after compositing over opaque surface.
                 assert_eq!(bg.a(), 255);
             }
+        }
+    }
+
+    #[test]
+    fn frosted_surface_glass_tokens_are_translucent_and_layered() {
+        for dark in [true, false] {
+            let t = MaterialTheme::coreide_default(dark);
+            let mode = if dark { "dark" } else { "light" };
+
+            // Frosted surfaces must be translucent (alpha) but not invisible.
+            for (name, c) in [
+                ("surface_glass", t.surface_glass),
+                ("overlay_glass", t.overlay_glass),
+                ("glass_panel", t.glass_panel),
+            ] {
+                assert!(c.a() >= 170, "{mode} {name} too transparent: {}", c.a());
+                assert!(c.a() < 255, "{mode} {name} must be translucent: {}", c.a());
+            }
+            // Overlay is denser than the base frosted surface.
+            assert!(
+                t.overlay_glass.a() >= t.surface_glass.a(),
+                "{mode} overlay_glass should be >= surface_glass"
+            );
+
+            // Soft glass shadow: translucent, dark-leaning.
+            assert!(
+                t.glass_shadow.a() > 0 && t.glass_shadow.a() < 180,
+                "{mode} glass_shadow alpha"
+            );
+            assert!(
+                t.glass_shadow.r() < 80 && t.glass_shadow.g() < 90 && t.glass_shadow.b() < 100,
+                "{mode} glass_shadow should be dark"
+            );
+
+            // Sheen gradient endpoints are present and subtle.
+            assert!(t.glass_sheen_top.a() > 0, "{mode} sheen top alpha");
+            assert!(t.glass_sheen_bottom.a() > 0, "{mode} sheen bottom alpha");
+            let sheen = t.glass_gradient(GlassKind::Panel);
+            assert!(sheen.top.a() > 0, "{mode} gradient top alpha");
+            assert!(sheen.edge.a() > 0, "{mode} gradient edge alpha");
+            // Gradient is derived from sheen tokens (not identical to raw sheen).
+            assert_ne!(sheen.top, t.glass_sheen_top);
+
+            // Readability on frosted surface remains AA for main text.
+            let bg = composite_over(t.surface_glass, t.surface);
+            assert_aa_text(
+                t.on_surface,
+                bg,
+                &format!("{mode} on_surface/surface_glass"),
+            );
         }
     }
 

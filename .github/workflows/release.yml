@@ -31,19 +31,19 @@ jobs:
             arch: x64
             runner: windows-latest
             target: x86_64-pc-windows-msvc
-            binary: CoreIDE.exe
+            binary: coreide.exe
             artifact: CoreIDE-windows-x64
           - os: linux
             arch: x64
             runner: ubuntu-latest
             target: x86_64-unknown-linux-gnu
-            binary: CoreIDE
+            binary: coreide
             artifact: CoreIDE-linux-x64
           - os: macos
             arch: arm64
             runner: macos-14
             target: aarch64-apple-darwin
-            binary: CoreIDE
+            binary: coreide
             artifact: CoreIDE-macos-arm64
     steps:
       - name: Checkout

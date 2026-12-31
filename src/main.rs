@@ -94,6 +94,34 @@ struct AccountState {
     last_sync: String,
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+enum LineEnding {
+    #[default]
+    Lf,
+    CrLf,
+}
+
+impl LineEnding {
+    fn detect(text: &str) -> Self {
+        if text.contains(
+            "
+
+",
+        ) {
+            Self::CrLf
+        } else {
+            Self::Lf
+        }
+    }
+
+    fn apply(&self, content: &str) -> String {
+        match self {
+            Self::Lf => content.to_string(),
+            Self::CrLf => content.replace("\r\n", "\n").replace('\n', "\r\n"),
+        }
+    }
+}
+
 #[derive(Debug, Clone)]
 struct EditorTab {
     title: String,
@@ -106,6 +134,7 @@ struct EditorTab {
     revision: u64,
     highlight: HighlightCache,
     line_cache: LineNumberCache,
+    line_ending: LineEnding,
 }
 
 #[derive(Debug, Clone, Default)]
@@ -137,6 +166,7 @@ struct FileEntry {
 impl EditorTab {
     fn from_path(path: PathBuf) -> std::io::Result<Self> {
         let content = fs::read_to_string(&path)?;
+        let line_ending = LineEnding::detect(&content);
         let title = path
             .file_name()
             .and_then(|s| s.to_str())
@@ -154,6 +184,7 @@ impl EditorTab {
             revision: 1,
             highlight: HighlightCache::default(),
             line_cache: LineNumberCache::default(),
+            line_ending,
         })
     }
 
@@ -171,6 +202,7 @@ impl EditorTab {
             revision: 1,
             highlight: HighlightCache::default(),
             line_cache: LineNumberCache::default(),
+            line_ending: LineEnding::Lf,
         }
     }
 
@@ -810,6 +842,12 @@ impl CoreIdeApp {
 
     fn write_tab_to_path(&mut self, tab_index: usize, path: PathBuf, content: String) -> bool {
         // Atomic save: write to a temp file next to target, then rename.
+        let line_ending = self
+            .tabs
+            .get(tab_index)
+            .map(|t| t.line_ending)
+            .unwrap_or(LineEnding::Lf);
+        let content_to_write = line_ending.apply(&content);
         let tmp_path = path.with_extension(format!(
             "{}tmp-coreide",
             path.extension()
@@ -817,7 +855,7 @@ impl CoreIdeApp {
                 .map(|s| format!("{s}."))
                 .unwrap_or_default()
         ));
-        let write_result = fs::write(&tmp_path, &content)
+        let write_result = fs::write(&tmp_path, &content_to_write)
             .and_then(|_| {
                 // On Windows rename fails if target exists; remove target then rename.
                 if path.exists() {
@@ -829,7 +867,7 @@ impl CoreIdeApp {
             .or_else(|_| {
                 // Fallback: direct write (e.g. some FS/permission edge cases)
                 let _ = fs::remove_file(&tmp_path);
-                fs::write(&path, &content)
+                fs::write(&path, &content_to_write)
             });
 
         match write_result {
@@ -4582,10 +4620,7 @@ fn char_index_from_line_col(text: &str, line: usize, col: usize) -> usize {
 fn open_in_os(path: &std::path::Path) {
     #[cfg(target_os = "windows")]
     {
-        let _ = std::process::Command::new("cmd")
-            .args(["/C", "start", ""])
-            .arg(path)
-            .spawn();
+        let _ = std::process::Command::new("explorer").arg(path).spawn();
     }
     #[cfg(target_os = "macos")]
     {

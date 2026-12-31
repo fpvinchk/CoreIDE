@@ -559,3 +559,103 @@ async fn ws_without_upgrade_returns_rejection() {
         "plain GET /ws without upgrade should be rejected, got {status}"
     );
 }
+
+
+#[tokio::test]
+async fn method_not_allowed_returns_405_with_allow_header_and_shape() {
+    let server = TestServer::start().await;
+    let resp = client()
+        .post(server.url("/health"))
+        .send()
+        .await
+        .unwrap();
+
+    let status = resp.status();
+    let allow = resp
+        .headers()
+        .get(reqwest::header::ALLOW)
+        .and_then(|v| v.to_str().ok())
+        .unwrap_or("")
+        .to_string();
+    let body_text = resp.text().await.unwrap();
+
+    assert_eq!(
+        status,
+        StatusCode::METHOD_NOT_ALLOWED,
+        "POST /health should be 405, got {status}; body={body_text}"
+    );
+    assert!(
+        allow.to_ascii_uppercase().contains("GET"),
+        "405 response must include Allow header containing GET, got: {allow:?}; body={body_text}"
+    );
+
+    let body: Value = serde_json::from_str(&body_text).expect("405 body must be JSON");
+    assert_error_shape(&body);
+    assert_eq!(body["error"], "method_not_allowed");
+}
+
+#[tokio::test]
+async fn info_exposes_only_safe_fields_no_secrets() {
+    let server = TestServer::start().await;
+    let (status, body) = read_json(client().get(server.url("/info")).send().await.unwrap()).await;
+    assert_eq!(status, StatusCode::OK);
+
+    fn assert_no_secret_keys(v: &Value, path: &str) {
+        match v {
+            Value::Object(map) => {
+                for (k, child) in map {
+                    let lk = k.to_ascii_lowercase();
+                    let forbidden_exact = [
+                        "password",
+                        "secret",
+                        "token",
+                        "anon_key",
+                        "service_role",
+                        "service_role_key",
+                        "api_key",
+                        "apikey",
+                        "jwt",
+                        "database_url",
+                        "supabase_url",
+                        "supabase_anon_key",
+                        "supabase_service_role_key",
+                        "env",
+                        "environment",
+                        "authorization",
+                        "cookie",
+                        "private_key",
+                        "access_token",
+                        "refresh_token",
+                    ];
+                    assert!(
+                        !forbidden_exact.iter().any(|f| lk == *f),
+                        "/info must not expose secret-like key '{k}' at {path}.{k}"
+                    );
+                    assert!(
+                        !(lk.contains("secret") || lk.contains("password") || lk.contains("token") || lk.contains("apikey") || lk.contains("api_key")),
+                        "/info must not expose secret-like key '{k}' at {path}.{k}"
+                    );
+                    let next = format!("{path}.{k}");
+                    assert_no_secret_keys(child, &next);
+                }
+            }
+            Value::Array(arr) => {
+                for (i, child) in arr.iter().enumerate() {
+                    assert_no_secret_keys(child, &format!("{path}[{i}]"));
+                }
+            }
+            _ => {}
+        }
+    }
+
+    assert_no_secret_keys(&body, "info");
+
+    // Sanity: known safe fields still present.
+    let obj = body.as_object().expect("/info must be a JSON object");
+    for required in ["name", "version", "auth_mode", "supabase_configured", "endpoints", "mcp", "stats"] {
+        assert!(obj.contains_key(required), "/info missing expected safe field '{required}'");
+    }
+    assert_eq!(body["name"], "corepair-server");
+    assert_eq!(body["supabase_configured"], false);
+}
+

@@ -7,6 +7,7 @@ import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -94,13 +95,14 @@ fun ConnectScreen(state: AppUiState, vm: AppViewModel) {
                     singleLine = true,
                     leadingIcon = { Icon(Icons.Default.Cloud, contentDescription = null) },
                     modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(16.dp),
                     supportingText = {
                         Text("Эмулятор: http://10.0.2.2:8787  •  Телефон: http://<IP-ПК>:8787")
                     }
                 )
                 Spacer(Modifier.height(SectionSpacing))
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Button(
+                    PrimaryGlassButton(
                         onClick = vm::saveServerAndCheck,
                         enabled = !state.busy,
                         modifier = Modifier.cpTouchTarget
@@ -109,7 +111,7 @@ fun ConnectScreen(state: AppUiState, vm: AppViewModel) {
                         Spacer(Modifier.size(8.dp))
                         Text(if (state.hasServerInfo) "Проверить снова" else "Сохранить и проверить")
                     }
-                    OutlinedButton(
+                    SecondaryGlassButton(
                         onClick = { vm.onServerUrlChange("http://10.0.2.2:8787") },
                         enabled = !state.busy,
                         modifier = Modifier.cpTouchTarget
@@ -212,10 +214,10 @@ fun AccountScreen(state: AppUiState, vm: AppViewModel) {
                     StatusLine("Режим авторизации", state.savedMode.ifBlank { "-" })
                     Spacer(Modifier.height(SectionSpacing))
                     Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        OutlinedButton(onClick = vm::loadProfile, enabled = !state.busy, modifier = Modifier.cpTouchTarget) {
+                        SecondaryGlassButton(onClick = vm::loadProfile, enabled = !state.busy, modifier = Modifier.cpTouchTarget) {
                             Text("Обновить профиль")
                         }
-                        OutlinedButton(onClick = vm::logout, enabled = !state.busy, modifier = Modifier.cpTouchTarget) {
+                        SecondaryGlassButton(onClick = vm::logout, enabled = !state.busy, modifier = Modifier.cpTouchTarget) {
                             Text("Выйти")
                         }
                     }
@@ -261,6 +263,7 @@ fun AccountScreen(state: AppUiState, vm: AppViewModel) {
                             }
                         },
                         modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(16.dp),
                         supportingText = { Text("Для новой записи пароль должен быть не менее 6 символов.") }
                     )
                     Spacer(Modifier.height(ItemSpacing))
@@ -273,12 +276,12 @@ fun AccountScreen(state: AppUiState, vm: AppViewModel) {
                     )
                     Spacer(Modifier.height(SectionSpacing))
                     Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        Button(
+                        PrimaryGlassButton(
                             onClick = vm::login,
                             enabled = !state.busy && state.email.isNotBlank() && state.password.isNotBlank(),
                             modifier = Modifier.cpTouchTarget
                         ) { Text("Войти") }
-                        OutlinedButton(
+                        SecondaryGlassButton(
                             onClick = vm::register,
                             enabled = !state.busy && state.email.isNotBlank() && state.password.isNotBlank(),
                             modifier = Modifier.cpTouchTarget
@@ -368,14 +371,14 @@ fun PairingScreen(state: AppUiState, vm: AppViewModel) {
                 }
                 Spacer(Modifier.height(SectionSpacing))
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Button(
+                    PrimaryGlassButton(
                         onClick = vm::createPairCode,
                         enabled = !state.busy,
                         modifier = Modifier.cpTouchTarget
                     ) {
                         Text(if (state.pairCode.isBlank() || isExpired || isConfirmed) "Создать код" else "Новый код")
                     }
-                    OutlinedButton(
+                    SecondaryGlassButton(
                         onClick = { vm.pollPairStatus(manual = true) },
                         enabled = !state.busy && state.pairDeviceCode.isNotBlank(),
                         modifier = Modifier.cpTouchTarget
@@ -385,11 +388,11 @@ fun PairingScreen(state: AppUiState, vm: AppViewModel) {
                 }
                 Spacer(Modifier.height(ItemSpacing))
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    OutlinedButton(onClick = vm::refreshAgents, enabled = !state.busy, modifier = Modifier.cpTouchTarget) {
+                    SecondaryGlassButton(onClick = vm::refreshAgents, enabled = !state.busy, modifier = Modifier.cpTouchTarget) {
                         Text("Обновить агентов")
                     }
                     if (state.pairCode.isNotBlank() || state.pairDeviceCode.isNotBlank()) {
-                        TextButton(onClick = vm::clearPairingSession, enabled = !state.busy, modifier = Modifier.cpTouchTarget) {
+                        GhostGlassButton(onClick = vm::clearPairingSession, enabled = !state.busy, modifier = Modifier.cpTouchTarget) {
                             Text("Сбросить сеанс")
                         }
                     }
@@ -499,7 +502,7 @@ fun PairingScreen(state: AppUiState, vm: AppViewModel) {
                             Spacer(Modifier.height(ItemSpacing))
                             InfoBanner("Код больше не действует. Создайте новый код и введите его на компьютере.", cpWarnColor)
                             Spacer(Modifier.height(ItemSpacing))
-                            OutlinedButton(onClick = vm::createPairCode, enabled = !state.busy, modifier = Modifier.cpTouchTarget) {
+                            SecondaryGlassButton(onClick = vm::createPairCode, enabled = !state.busy, modifier = Modifier.cpTouchTarget) {
                                 Icon(Icons.Default.Refresh, contentDescription = null)
                                 Spacer(Modifier.size(8.dp))
                                 Text("Создать новый код")
@@ -536,7 +539,7 @@ fun AgentsScreen(state: AppUiState, vm: AppViewModel) {
                 )
                 Spacer(Modifier.height(SectionSpacing))
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
-                    OutlinedButton(onClick = vm::refreshAgents, enabled = !state.busy, modifier = Modifier.cpTouchTarget) {
+                    SecondaryGlassButton(onClick = vm::refreshAgents, enabled = !state.busy, modifier = Modifier.cpTouchTarget) {
                         Icon(Icons.Default.Refresh, contentDescription = null)
                         Spacer(Modifier.size(8.dp))
                         Text("????????")
@@ -657,10 +660,10 @@ fun StatusScreen(state: AppUiState, vm: AppViewModel) {
                 }
                 Spacer(Modifier.height(10.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    OutlinedButton(onClick = vm::clearError, enabled = state.lastError.isNotBlank(), modifier = Modifier.cpTouchTarget) {
+                    SecondaryGlassButton(onClick = vm::clearError, enabled = state.lastError.isNotBlank(), modifier = Modifier.cpTouchTarget) {
                         Text("Сбросить ошибку")
                     }
-                    OutlinedButton(
+                    SecondaryGlassButton(
                         onClick = {
                             clipboard.setText(AnnotatedString(buildDiagnostics(state)))
                             copied = true
@@ -799,7 +802,7 @@ private fun InlineStatus(
         }
         if (isError && onRetry != null) {
             Spacer(Modifier.height(8.dp))
-            OutlinedButton(onClick = onRetry, modifier = Modifier.cpTouchTarget) {
+            SecondaryGlassButton(onClick = onRetry, modifier = Modifier.cpTouchTarget) {
                 Icon(Icons.Default.Refresh, contentDescription = null, modifier = Modifier.size(16.dp))
                 Spacer(Modifier.width(8.dp))
                 Text("Повторить")
@@ -817,15 +820,40 @@ private fun EmptyState(
     onAction: (() -> Unit)? = null,
     actionEnabled: Boolean = true
 ) {
-    Column(modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp)) {
-        Icon(icon, contentDescription = null, tint = cpAccent, modifier = Modifier.size(32.dp))
-        Spacer(Modifier.height(10.dp))
-        Text(title, color = cpTextPrimary, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
-        Spacer(Modifier.height(4.dp))
-        Text(body, color = cpTextSecondary, style = MaterialTheme.typography.bodySmall)
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(vertical = 6.dp),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        Surface(
+            color = cpAccent.copy(alpha = 0.12f),
+            shape = RoundedCornerShape(20.dp),
+            border = androidx.compose.foundation.BorderStroke(1.dp, cpAccent.copy(alpha = 0.18f))
+        ) {
+            Box(
+                modifier = Modifier.size(64.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(icon, contentDescription = null, tint = cpAccent, modifier = Modifier.size(30.dp))
+            }
+        }
+        Spacer(Modifier.height(14.dp))
+        Text(
+            title,
+            color = cpTextPrimary,
+            style = MaterialTheme.typography.titleMedium,
+            fontWeight = FontWeight.SemiBold
+        )
+        Spacer(Modifier.height(6.dp))
+        Text(
+            body,
+            color = cpTextSecondary,
+            style = MaterialTheme.typography.bodyMedium
+        )
         if (actionLabel != null && onAction != null) {
-            Spacer(Modifier.height(SectionSpacing))
-            OutlinedButton(onClick = onAction, enabled = actionEnabled, modifier = Modifier.cpTouchTarget) {
+            Spacer(Modifier.height(16.dp))
+            SecondaryGlassButton(onClick = onAction, enabled = actionEnabled) {
                 Text(actionLabel)
             }
         }

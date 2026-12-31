@@ -1,6 +1,12 @@
 ﻿package com.coreide.corepair.ui
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -117,43 +123,46 @@ fun CorePairApp(vm: AppViewModel = viewModel()) {
                         .padding(innerPadding)
                         .padding(horizontal = 16.dp, vertical = 8.dp)
                 ) {
-                    if (state.lastError.isNotBlank()) {
-                        Surface(
-                            color = danger.copy(alpha = 0.14f),
-                            shape = RoundedCornerShape(16.dp),
-                            modifier = Modifier.fillMaxWidth().padding(bottom = 10.dp),
-                            border = androidx.compose.foundation.BorderStroke(1.dp, danger.copy(alpha = 0.28f))
+                    AnimatedVisibility(
+                    visible = state.lastError.isNotBlank(),
+                    enter = fadeIn() + expandVertically(),
+                    exit = fadeOut() + shrinkVertically()
+                ) {
+                    Surface(
+                        color = danger.copy(alpha = 0.14f),
+                        shape = RoundedCornerShape(20.dp),
+                        modifier = Modifier.fillMaxWidth().padding(bottom = 10.dp),
+                        border = androidx.compose.foundation.BorderStroke(1.dp, danger.copy(alpha = 0.28f))
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(start = 14.dp, top = 10.dp, bottom = 10.dp, end = 6.dp),
+                            verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Row(
-                                modifier = Modifier.padding(start = 12.dp, top = 8.dp, bottom = 8.dp, end = 4.dp),
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
+                            Icon(
+                                Icons.Default.WarningAmber,
+                                contentDescription = null,
+                                tint = danger,
+                                modifier = Modifier.size(18.dp)
+                            )
+                            Spacer(Modifier.size(10.dp))
+                            Text(
+                                text = state.lastError,
+                                color = danger,
+                                style = MaterialTheme.typography.bodySmall,
+                                modifier = Modifier.weight(1f)
+                            )
+                            IconButton(onClick = vm::clearError, modifier = Modifier.cpTouchTarget) {
                                 Icon(
-                                    Icons.Default.WarningAmber,
-                                    contentDescription = null,
+                                    Icons.Default.Close,
+                                    contentDescription = "???????",
                                     tint = danger,
                                     modifier = Modifier.size(18.dp)
                                 )
-                                Spacer(Modifier.size(8.dp))
-                                Text(
-                                    text = state.lastError,
-                                    color = danger,
-                                    style = MaterialTheme.typography.bodySmall,
-                                    modifier = Modifier.weight(1f)
-                                )
-                                IconButton(onClick = vm::clearError, modifier = Modifier.cpTouchTarget) {
-                                    Icon(
-                                        Icons.Default.Close,
-                                        contentDescription = "Закрыть ошибку",
-                                        tint = danger,
-                                        modifier = Modifier.size(16.dp)
-                                    )
-                                }
                             }
                         }
                     }
-
-                    NavHost(
+                }
+                                NavHost(
                         navController = navController,
                         startDestination = "connect",
                         modifier = Modifier.fillMaxSize()
@@ -303,14 +312,15 @@ private fun GlassBottomBar(
 
 @Composable
 private fun StatusPill(state: AppUiState) {
-    val (label, color) = when {
-        state.busy -> "Загрузка" to cpWarnColor
-        state.lastError.isNotBlank() -> "Ошибка" to cpDangerColor
-        state.pairStatus == "pending" && state.pairCode.isNotBlank() -> "Сопряжение" to cpAccentSecondary
-        state.token.isNotBlank() -> "Вход выполнен" to cpSuccessColor
-        state.config != null || state.health != null -> "Подключено" to cpAccent
-        else -> "Не подключено" to cpTextSecondary
+    val (label, targetColor) = when {
+        state.busy -> "????????" to cpWarnColor
+        state.lastError.isNotBlank() -> "??????" to cpDangerColor
+        state.pairStatus == "pending" && state.pairCode.isNotBlank() -> "??????????" to cpAccentSecondary
+        state.token.isNotBlank() -> "???? ????????" to cpSuccessColor
+        state.config != null || state.health != null -> "??????????" to cpAccent
+        else -> "?? ??????????" to cpTextSecondary
     }
+    val color by animateColorAsState(targetValue = targetColor, label = "pillColor")
     val borderColor = color.copy(alpha = 0.28f)
     Surface(
         color = color.copy(alpha = if (CpGlassOnDark.current) 0.16f else 0.12f),
@@ -318,9 +328,9 @@ private fun StatusPill(state: AppUiState) {
         border = androidx.compose.foundation.BorderStroke(1.dp, borderColor)
     ) {
         Row(
-            modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
+            modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(6.dp)
+            horizontalArrangement = Arrangement.spacedBy(7.dp)
         ) {
             Surface(color = color, shape = RoundedCornerShape(999.dp), modifier = Modifier.size(7.dp)) {}
             Text(text = label, color = color, style = MaterialTheme.typography.labelMedium)

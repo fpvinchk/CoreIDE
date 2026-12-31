@@ -6,6 +6,9 @@
 **/*.log
 build_err.txt
 _tmp_*
+.tmp_*
+tmp.ps1
+tmp2.ps1
 *.tmp
 
 # ===== OS noise =====
